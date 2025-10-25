@@ -197,8 +197,9 @@ static void Extract(const char* targetDir)
         strcat(AASExe, targetDir);
         strcat(AASExe, "/AltAppSwitcher.exe");
         STARTUPINFO si = {};
+        si.cb = sizeof(si);
         PROCESS_INFORMATION pi = {};
-        CreateProcess(NULL, AASExe, 0, 0, 0, CREATE_NEW_PROCESS_GROUP, 0, targetDir, &si, &pi);
+        CreateProcess(AASExe, NULL, 0, 0, 0, CREATE_NEW_PROCESS_GROUP, 0, targetDir, &si, &pi);
     }
     MessageBox(0, "AltAppSwitcher successfully updated", "AltAppSwitcher", MB_OK | MB_SETFOREGROUND);
 }

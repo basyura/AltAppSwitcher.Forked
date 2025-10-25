@@ -2645,10 +2645,17 @@ int StartAltAppSwitcher(HINSTANCE hInstance)
         UpdaterPath(updater);
         if (_AppData._Config._CheckForUpdates && access(updater, F_OK) == 0)
         {
-            STARTUPINFO si = {};
-            PROCESS_INFORMATION pi = {};
-            CreateProcess(NULL, updater, 0, 0, false, CREATE_NEW_PROCESS_GROUP, 0, 0,
-            &si, &pi);
+        STARTUPINFO si = {};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi = {};
+        // Set working directory to the AAS folder to avoid cwd-related issues
+        char upDir[MAX_PATH] = {};
+        ParentDir(updater, upDir);
+        if (!CreateProcess(updater, NULL, 0, 0, false, CREATE_NEW_PROCESS_GROUP, 0, upDir,
+            &si, &pi))
+        {
+            ShellExecute(NULL, "open", updater, NULL, upDir, SW_SHOWNORMAL);
+        }
         }
         InitGraphicsResources(&_AppData._GraphicsResources, &_AppData._Config);
     }
@@ -2793,8 +2800,7 @@ int StartAltAppSwitcher(HINSTANCE hInstance)
         DeInitGraphicsResources(&_AppData._GraphicsResources);
     }
 
-    GdiplusShutdown(gdiplusToken);
-    // UWP アイコンキャッシュの解放
+    // UWP アイコンキャッシュの解放（GdiplusShutdown より前に行う）
     for (uint32_t i = 0; i < _AppData._UWPIconMap._Count; i++)
     {
         if (_AppData._UWPIconMap._Data[i]._Bitmap)
@@ -2803,6 +2809,7 @@ int StartAltAppSwitcher(HINSTANCE hInstance)
             _AppData._UWPIconMap._Data[i]._Bitmap = NULL;
         }
     }
+    GdiplusShutdown(gdiplusToken);
     // Uninitialize COM (main thread)
     CoUninitialize();
     UnregisterClass(CLASS_NAME, hInstance);
@@ -2810,13 +2817,19 @@ int StartAltAppSwitcher(HINSTANCE hInstance)
     if (restartAAS)
     {
         STARTUPINFO si = {};
+        si.cb = sizeof(si);
         PROCESS_INFORMATION pi = {};
 
         char currentExe[MAX_PATH] = {};
         GetModuleFileName(NULL, currentExe, MAX_PATH);
 
-        CreateProcess(NULL, currentExe, 0, 0, false, CREATE_NEW_PROCESS_GROUP, 0, 0,
-        &si, &pi);
+        char curDir[MAX_PATH] = {};
+        ParentDir(currentExe, curDir);
+        if (!CreateProcess(currentExe, NULL, 0, 0, false, CREATE_NEW_PROCESS_GROUP, 0, curDir,
+        &si, &pi))
+        {
+            ShellExecute(NULL, "open", currentExe, NULL, curDir, SW_SHOWNORMAL);
+        }
     }
     return 0;
 }
