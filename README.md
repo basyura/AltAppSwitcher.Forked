@@ -1,3 +1,6 @@
+
+**This is a fork of [https://github.com/hdlx/AltAppSwitcher](https://github.com/hdlx/AltAppSwitcher).**
+
 ## AltAppSwitcher: alternative application switcher for Windows
 
 Main features:
